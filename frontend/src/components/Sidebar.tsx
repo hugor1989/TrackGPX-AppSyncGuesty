@@ -11,6 +11,8 @@ import {
   IconHome,
   IconLogout,
   IconReceipt,
+  IconRepeat,
+  IconTag,
   IconWallet,
 } from "@/components/icons";
 
@@ -21,7 +23,9 @@ type NavItem = {
   icon: (p: { className?: string }) => React.JSX.Element;
 };
 
-const groups: { title: string; items: NavItem[] }[] = [
+type NavGroup = { title: string; items: NavItem[] };
+
+const groups: NavGroup[] = [
   {
     title: "Panel",
     items: [{ label: "Resumen", hint: "Ingresos del mes", href: "/", icon: IconHome }],
@@ -31,9 +35,19 @@ const groups: { title: string; items: NavItem[] }[] = [
     items: [{ label: "Reservas", hint: "Lista y desglose por reserva", href: "/reservas", icon: IconCalendar }],
   },
   {
+    title: "Gastos",
+    items: [
+      { label: "Gastos", hint: "Fijos y variables del mes", href: "/gastos", icon: IconWallet },
+      { label: "Recurrentes", hint: "Renta, luz, nómina…", href: "/gastos/recurrentes", icon: IconRepeat },
+    ],
+  },
+  {
+    title: "Configuración",
+    items: [{ label: "Catálogos", hint: "Categorías, proveedores…", href: "/catalogos", icon: IconTag }],
+  },
+  {
     title: "Próximamente",
     items: [
-      { label: "Gastos", hint: "Gastos fijos y variables", icon: IconWallet },
       { label: "Conciliación bancaria", hint: "Depósitos contra reservas", icon: IconBank },
       { label: "Facturación", hint: "CFDI 4.0", icon: IconReceipt },
       { label: "Reportes", hint: "Rentabilidad y exportación", icon: IconChart },
@@ -46,6 +60,12 @@ const ROLE_LABELS = { admin: "Administrador", accountant: "Contador" } as const;
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+
+  // La ruta más específica gana: /gastos/recurrentes no enciende también /gastos.
+  const hrefs = groups.flatMap((g) => g.items.map((i) => i.href)).filter((h): h is string => Boolean(h));
+  const activeHref = hrefs
+    .filter((h) => (h === "/" ? pathname === "/" : pathname === h || pathname.startsWith(`${h}/`)))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <>
@@ -103,7 +123,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
                     );
                   }
 
-                  const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                  const active = item.href === activeHref;
                   return (
                     <li key={item.label}>
                       <Link

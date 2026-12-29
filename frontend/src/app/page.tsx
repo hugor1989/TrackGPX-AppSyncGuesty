@@ -66,7 +66,7 @@ export default function ResumenPage() {
       )}
 
       {/* Indicadores */}
-      <section aria-label="Indicadores" className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <section aria-label="Indicadores" className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <Kpi
           label="Ingreso neto"
           value={t ? formatMXN0(t.net) : null}
@@ -81,10 +81,22 @@ export default function ResumenPage() {
           loading={loading}
         />
         <Kpi
-          label="Ingreso por noche"
-          value={t ? formatMXN0(t.nights ? Number(t.net) / t.nights : 0) : null}
-          sub="Neto entre noches"
+          label="Gastos"
+          value={t ? formatMXN0(t.expenses) : null}
+          sub={
+            t && Number(t.unassigned_expenses) > 0
+              ? `${formatMXN0(t.unassigned_expenses)} son generales`
+              : "Fijos y variables"
+          }
           loading={loading}
+          href="/gastos"
+        />
+        <Kpi
+          label="Utilidad"
+          value={t ? formatMXN0(t.profit) : null}
+          sub="Ingreso neto menos gastos"
+          loading={loading}
+          tone={t ? (Number(t.profit) < 0 ? "negative" : "positive") : undefined}
         />
         <Kpi
           label="Comisiones"
@@ -92,7 +104,7 @@ export default function ResumenPage() {
           sub={t ? `${formatPct(fees, Number(t.gross))} del importe bruto` : ""}
           loading={loading}
         />
-        <div className="col-span-2 flex flex-col justify-between rounded-2xl border border-line bg-white p-4 lg:col-span-1">
+        <div className="flex flex-col justify-between rounded-2xl border border-line bg-white p-4">
           <div className="text-sm text-muted">Por revisar</div>
           {loading || !data ? (
             <Skeleton className="mt-2 h-8 w-16" />
@@ -203,29 +215,30 @@ export default function ResumenPage() {
       </Card>
 
       {/* Tendencia anual */}
-      <Card title={`Ingreso neto por mes${month ? `, ${month.slice(0, 4)}` : ""}`} description="Toca un mes para verlo en detalle.">
+      <Card title={`Ingresos y gastos por mes${month ? `, ${month.slice(0, 4)}` : ""}`} description="Barra oscura: ingreso neto. Barra de color: gastos. Toca un mes para verlo en detalle.">
         {data ? <MonthChart data={data} selected={month} onSelect={setSelected} /> : <Skeleton className="h-48" />}
       </Card>
 
       {/* Propiedades */}
-      <Card title="Ingreso por propiedad" description="Ordenadas de mayor a menor depósito neto.">
+      <Card title="Rentabilidad por propiedad" description="Depósito neto menos los gastos asignados a cada propiedad. Ordenadas por utilidad.">
         <div className="overflow-x-auto">
-          <table className="num w-full min-w-[40rem] text-sm">
+          <table className="num w-full min-w-[46rem] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs text-muted">
                 <th className="pb-2.5 font-medium">Propiedad</th>
                 <th className="pb-2.5 text-right font-medium">Reservas</th>
                 <th className="pb-2.5 text-right font-medium">Noches</th>
                 <th className="pb-2.5 text-right font-medium">Depósito neto</th>
-                <th className="pb-2.5 text-right font-medium">Neto por noche</th>
-                <th className="w-40 pb-2.5 pl-6 font-medium">% del total</th>
+                <th className="pb-2.5 text-right font-medium">Gastos</th>
+                <th className="pb-2.5 text-right font-medium">Utilidad</th>
+                <th className="w-40 pb-2.5 pl-6 font-medium">% del ingreso</th>
               </tr>
             </thead>
             <tbody>
               {loading &&
                 [0, 1, 2, 3].map((i) => (
                   <tr key={i}>
-                    <td colSpan={6} className="py-2">
+                    <td colSpan={7} className="py-2">
                       <Skeleton className="h-8" />
                     </td>
                   </tr>
@@ -238,7 +251,14 @@ export default function ResumenPage() {
                     <td className="py-3 text-right">{p.reservations}</td>
                     <td className="py-3 text-right">{p.nights}</td>
                     <td className="py-3 text-right font-semibold">{formatMXN(p.net)}</td>
-                    <td className="py-3 text-right">{formatMXN0(p.nights ? Number(p.net) / p.nights : 0)}</td>
+                    <td className="py-3 text-right text-red-800">
+                      {Number(p.expenses) > 0 ? `−${formatMXN(p.expenses)}` : "—"}
+                    </td>
+                    <td
+                      className={`py-3 text-right font-semibold ${Number(p.profit) < 0 ? "text-red-800" : "text-emerald-800"}`}
+                    >
+                      {formatMXN(p.profit)}
+                    </td>
                     <td className="py-3 pl-6">
                       <div className="flex items-center gap-2">
                         <div className="h-2 flex-1 rounded-full bg-slate-200">
@@ -254,6 +274,12 @@ export default function ResumenPage() {
           </table>
         </div>
         {data && data.by_property.length === 0 && <Empty text="Sin reservas en este mes." />}
+        {t && Number(t.unassigned_expenses) > 0 && (
+          <p className="mt-3 text-sm text-muted">
+            Además hay {formatMXN(t.unassigned_expenses)} en gastos generales que no se asignan a una propiedad; ya
+            están restados de la utilidad total del mes.
+          </p>
+        )}
         {data && data.by_property.length > PROPERTY_ROWS && (
           <button
             type="button"
@@ -274,23 +300,37 @@ function Kpi({
   sub,
   loading,
   highlight = false,
+  tone,
+  href,
 }: {
   label: string;
   value: string | null;
   sub: string;
   loading: boolean;
   highlight?: boolean;
+  tone?: "positive" | "negative";
+  href?: string;
 }) {
-  return (
-    <div className={`rounded-2xl border p-4 ${highlight ? "border-brand bg-brand text-white" : "border-line bg-white"}`}>
+  const valueColor = tone === "negative" ? "text-red-800" : tone === "positive" ? "text-emerald-800" : "";
+  const body = (
+    <>
       <div className={`text-sm ${highlight ? "text-white/80" : "text-muted"}`}>{label}</div>
       {loading || value === null ? (
         <Skeleton className="mt-2 h-8 w-28" />
       ) : (
-        <div className="num mt-1 text-2xl font-bold">{value}</div>
+        <div className={`num mt-1 text-2xl font-bold ${valueColor}`}>{value}</div>
       )}
       <div className={`mt-1 text-xs ${highlight ? "text-white/75" : "text-muted"}`}>{sub}</div>
-    </div>
+    </>
+  );
+  const cls = `block rounded-2xl border p-4 ${highlight ? "border-brand bg-brand text-white" : "border-line bg-white"}`;
+
+  return href ? (
+    <Link href={href} className={`${cls} hover:border-slate-300`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 
@@ -303,29 +343,35 @@ function MonthChart({
   selected: string | null;
   onSelect: (month: string) => void;
 }) {
-  const max = Math.max(...data.by_month.map((m) => Number(m.net)), 1);
+  const max = Math.max(...data.by_month.flatMap((m) => [Number(m.net), Number(m.expenses)]), 1);
+  const bar = (value: number) => `${Math.max((value / max) * 100, value > 0 ? 3 : 0.5)}%`;
 
   return (
-    <div className="flex h-56 items-end gap-1.5 sm:gap-3" role="group" aria-label="Ingreso neto por mes">
+    <div className="flex h-56 items-end gap-1.5 sm:gap-3" role="group" aria-label="Ingreso neto y gastos por mes">
       {data.by_month.map((m) => {
-        const value = Number(m.net);
+        const net = Number(m.net);
+        const expenses = Number(m.expenses);
         const active = m.month === selected;
         return (
           <button
             key={m.month}
             type="button"
             onClick={() => onSelect(m.month)}
-            aria-label={`${monthShort(m.month)}: ${formatMXN0(value)}`}
+            aria-label={`${monthShort(m.month)}: ingreso ${formatMXN0(net)}, gastos ${formatMXN0(expenses)}`}
             aria-pressed={active}
             className="group flex h-full min-w-0 flex-1 flex-col justify-end gap-1.5"
           >
             <span className={`num truncate text-center text-[11px] ${active ? "font-semibold" : "text-muted"}`}>
-              {value > 0 ? formatMXN0(value) : ""}
+              {net > 0 ? formatMXN0(net) : ""}
             </span>
-            <span className="flex w-full flex-1 items-end">
+            <span className="flex w-full flex-1 items-end gap-0.5">
               <span
-                className={`w-full rounded-t-md transition-colors ${active ? "bg-brand" : "bg-slate-300 group-hover:bg-slate-400"}`}
-                style={{ height: `${Math.max((value / max) * 100, value > 0 ? 3 : 0.5)}%` }}
+                className={`w-1/2 rounded-t-md transition-colors ${active ? "bg-brand" : "bg-slate-400 group-hover:bg-slate-500"}`}
+                style={{ height: bar(net) }}
+              />
+              <span
+                className={`w-1/2 rounded-t-md transition-colors ${active ? "bg-accent" : "bg-teal-300 group-hover:bg-teal-400"}`}
+                style={{ height: bar(expenses) }}
               />
             </span>
             <span className={`text-center text-xs ${active ? "font-semibold" : "text-muted"}`}>

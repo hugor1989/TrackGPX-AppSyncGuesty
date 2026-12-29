@@ -25,6 +25,21 @@ docker compose exec app php artisan guesty:sync --from=2026-01-01
 
 Sin `--from` usa `GUESTY_SYNC_FROM` (por defecto 2027-01-01). El scheduler repite la sincronización cada 15 minutos.
 
+## Gastos
+
+Módulo de gastos fijos y variables con catálogos (categorías, quién pagó, formas de pago, proveedores), gastos recurrentes, comprobantes adjuntos y utilidad por propiedad.
+
+```bash
+docker compose exec app php artisan migrate
+docker compose exec app php artisan db:seed --class=ExpenseCatalogSeeder
+docker compose restart app queue scheduler
+```
+
+- El seeder carga las categorías y formas de pago iniciales; se puede repetir sin duplicar.
+- Los gastos recurrentes se generan solos cada día a las 6:00. Para forzarlo: `php artisan expenses:generate-recurring --month=2027-01`.
+- El rol `admin` captura y administra; el rol `accountant` solo consulta y exporta.
+- Los comprobantes se guardan en `backend/storage/app/private/expenses/` (PDF, JPG, PNG o XML, hasta 5 MB, 5 por gasto). Incluir esa carpeta en los respaldos.
+
 ## Cómo se calcula el neto
 
 Ver `backend/app/Services/Finance/NetCalculator.php`. Resumen:
@@ -54,6 +69,5 @@ Los archivos quedan en `backend/tests/fixtures/guesty/` (sin datos del huésped)
 
 ## Pendiente
 
-- Autenticación y roles (admin y contador).
-- Gastos, conciliación bancaria y facturación CFDI 4.0.
+- Conciliación bancaria, facturación CFDI 4.0 y reportes.
 - Confirmar con el contador el tratamiento del IVA de Airbnb.

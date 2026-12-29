@@ -76,3 +76,30 @@ export const IconChevron = ({ direction = "right", className }: IconProps & { di
     <path d={direction === "right" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"} />
   </Svg>
 );
+export const IconRepeat = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3" />
+    <path d="M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3" />
+  </Svg>
+);
+export const IconTag = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.2 7.2a1.5 1.5 0 0 1-2.12 0l-7.3-7.3a1.5 1.5 0 0 1-.44-1.06Z" />
+    <circle cx="8" cy="8" r="1.2" />
+  </Svg>
+);
+export const IconPlus = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+export const IconPaperclip = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4L14.5 7" />
+  </Svg>
+);
+export const IconDownload = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14" />
+  </Svg>
+);

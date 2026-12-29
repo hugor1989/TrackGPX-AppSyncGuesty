@@ -27,6 +27,9 @@ export type Summary = {
     payment_fee: string;
     taxes: string;
     net: string;
+    expenses: string;
+    profit: string;
+    unassigned_expenses: string;
   };
   by_channel: ChannelRow[];
   by_property: {
@@ -37,8 +40,10 @@ export type Summary = {
     gross: string;
     fees: string;
     net: string;
+    expenses: string;
+    profit: string;
   }[];
-  by_month: { month: string; net: string; reservations: number }[];
+  by_month: { month: string; net: string; expenses: string; reservations: number }[];
   needs_review: number;
 };
 
